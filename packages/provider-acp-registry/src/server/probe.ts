@@ -559,6 +559,7 @@ export const probeAcpRegistryConfiguration = Effect.fn("AcpRegistryProbe.probeCo
             elicitation: { url: {} },
             fs: { readTextFile: false, writeTextFile: false },
             terminal: false,
+            ...withClientCapabilitiesMeta(input.settings),
           },
           clientInfo: { name: "t3-code-provider-test", version: "0.0.0" },
           authenticateOnAuthRequired: false,
@@ -739,6 +740,11 @@ export const probeAcpRegistryConfiguration = Effect.fn("AcpRegistryProbe.probeCo
 
 const MANAGEMENT_TIMEOUT = Duration.seconds(60);
 
+function withClientCapabilitiesMeta(settings: AcpRegistrySettings) {
+  const meta = AcpRegistrySupport.acpRegistryClientCapabilitiesMeta(settings);
+  return meta === undefined ? {} : { _meta: meta };
+}
+
 export const makeAcpRegistryManagementRuntime = Effect.fn("AcpRegistryProbe.makeManagementRuntime")(
   function* (input: AcpRegistryManagementInput) {
     const catalog = yield* AcpRegistrySupport.AcpRegistryCatalog;
@@ -759,6 +765,7 @@ export const makeAcpRegistryManagementRuntime = Effect.fn("AcpRegistryProbe.make
           elicitation: { url: {} },
           fs: { readTextFile: false, writeTextFile: false },
           terminal: false,
+          ...withClientCapabilitiesMeta(input.settings),
         },
         clientInfo: { name: "t3-code-session-manager", version: "0.0.0" },
         authenticateOnAuthRequired: false,
