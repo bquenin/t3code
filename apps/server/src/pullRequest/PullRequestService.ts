@@ -1123,8 +1123,15 @@ export const make = Effect.gen(function* () {
             if (route === undefined) {
               return Effect.gen(function* () {
                 const publicHost = sourceControlDefinitions.findByPublicHost(host);
-                const api = publicHost === undefined ? null : registry.get(publicHost.kind);
-                if (publicHost !== undefined && api?.readsPublicHostWithoutCheckout) {
+                const recognized = sourceControlDefinitions.recognizeRemote(
+                  `https://${host}/${repository}.git`,
+                );
+                // GitHub Enterprise Server qualifies too: the GitHub adapter targets the
+                // reference's host explicitly and only uses a credential issued for that host.
+                const kind =
+                  publicHost?.kind ?? (recognized?.kind === "github" ? recognized.kind : undefined);
+                const api = kind === undefined ? null : registry.get(kind);
+                if (kind !== undefined && api?.readsPublicHostWithoutCheckout) {
                   const selected = yield* projects.getShell(ref.projectId).pipe(
                     Effect.mapError(
                       (cause) =>
@@ -1140,7 +1147,7 @@ export const make = Effect.gen(function* () {
                       cursorKey: listCursorKey(host, repository),
                       project: selected.value,
                       api: withRateLimitBackoff(api, host, rateLimits),
-                      kind: publicHost.kind,
+                      kind,
                       repository,
                       host,
                       remote: sourceControlDefinitions.repositoryKeyFromRemote(
